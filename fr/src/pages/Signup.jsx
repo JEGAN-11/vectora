@@ -1,0 +1,639 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { signup } from "../data/api";
+
+const Signup = () => {
+  const navigate = useNavigate();
+  const [currentStep, setCurrentStep] = useState(1);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    phoneNumber: "",
+    primaryJobRole: "",
+    primarySkills: [],
+    preferredLocations: [],
+  });
+  const [skillInput, setSkillInput] = useState({
+    skill: "",
+    level: "Beginner",
+  });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const steps = [
+    { number: 1, title: "Account", description: "Basic information" },
+    { number: 2, title: "Preferences", description: "Role, skills, locations" },
+  ];
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+    setError("");
+  };
+
+  const handleNext = () => {
+    if (currentStep === 1) {
+      if (
+        !formData.name ||
+        !formData.email ||
+        !formData.password ||
+        !formData.confirmPassword ||
+        !formData.phoneNumber
+      ) {
+        setError("Please fill in all required fields");
+        return;
+      }
+      if (formData.password !== formData.confirmPassword) {
+        setError("Passwords do not match");
+        return;
+      }
+      if (formData.password.length < 6) {
+        setError("Password must be at least 6 characters");
+        return;
+      }
+    }
+
+    setError("");
+    setCurrentStep(currentStep + 1);
+  };
+
+  const handlePrevious = () => {
+    setError("");
+    setCurrentStep(currentStep - 1);
+  };
+
+  const handleAddSkill = () => {
+    if (skillInput.skill.trim()) {
+      setFormData({
+        ...formData,
+        primarySkills: [...formData.primarySkills, { ...skillInput }],
+      });
+      setSkillInput({ skill: "", level: "Beginner" });
+    }
+  };
+
+  const handleRemoveSkill = (index) => {
+    setFormData({
+      ...formData,
+      primarySkills: formData.primarySkills.filter((_, i) => i !== index),
+    });
+  };
+
+  const handleAddTag = (field, value) => {
+    if (value.trim() && !formData[field].includes(value.trim())) {
+      setFormData({
+        ...formData,
+        [field]: [...formData[field], value.trim()],
+      });
+    }
+  };
+
+  const handleRemoveTag = (field, index) => {
+    setFormData({
+      ...formData,
+      [field]: formData[field].filter((_, i) => i !== index),
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      const { confirmPassword, ...signupData } = formData;
+      const data = await signup(signupData);
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data));
+      navigate("/profile");
+    } catch (err) {
+      setError(err.response?.data?.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderStepContent = () => {
+    switch (currentStep) {
+      case 1:
+        return (
+          <div className="space-y-5">
+            <div>
+              <label
+                htmlFor="name"
+                className="block text-sm font-semibold text-gray-700 mb-2"
+              >
+                Full Name *
+              </label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                value={formData.name}
+                onChange={handleChange}
+                className="block w-full px-4 py-3.5 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition-all duration-200 bg-white hover:border-gray-400"
+                placeholder="John Doe"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-sm font-semibold text-gray-700 mb-2"
+              >
+                Email Address *
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                value={formData.email}
+                onChange={handleChange}
+                className="block w-full px-4 py-3.5 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition-all duration-200 bg-white hover:border-gray-400"
+                placeholder="you@example.com"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-sm font-semibold text-gray-700 mb-2"
+              >
+                Password *
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                value={formData.password}
+                onChange={handleChange}
+                className="block w-full px-4 py-3.5 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition-all duration-200 bg-white hover:border-gray-400"
+                placeholder="Minimum 6 characters"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-semibold text-gray-700 mb-2"
+              >
+                Confirm Password *
+              </label>
+              <input
+                id="confirmPassword"
+                name="confirmPassword"
+                type="password"
+                required
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                className="block w-full px-4 py-3.5 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition-all duration-200 bg-white hover:border-gray-400"
+                placeholder="Re-enter your password"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="phoneNumber"
+                className="block text-sm font-semibold text-gray-700 mb-2"
+              >
+                Phone Number *
+              </label>
+              <input
+                id="phoneNumber"
+                name="phoneNumber"
+                type="tel"
+                required
+                value={formData.phoneNumber}
+                onChange={handleChange}
+                className="block w-full px-4 py-3.5 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition-all duration-200 bg-white hover:border-gray-400"
+                placeholder="+1 (555) 000-0000"
+              />
+            </div>
+          </div>
+        );
+
+      case 2:
+        return (
+          <div className="space-y-6">
+            <div className="text-center mb-2">
+              <p className="text-gray-600 text-sm">
+                Optional: share what you do and where you'd like to work.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="primaryJobRole"
+                className="block text-sm font-semibold text-gray-700 mb-2"
+              >
+                Primary Role
+              </label>
+              <input
+                id="primaryJobRole"
+                name="primaryJobRole"
+                type="text"
+                value={formData.primaryJobRole}
+                onChange={handleChange}
+                className="block w-full px-4 py-3.5 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition-all duration-200 bg-white hover:border-gray-400"
+                placeholder="e.g., Frontend Engineer"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-3">
+                Top Skills
+              </label>
+              <div className="flex gap-2 mb-3">
+                <input
+                  type="text"
+                  value={skillInput.skill}
+                  onChange={(e) =>
+                    setSkillInput({ ...skillInput, skill: e.target.value })
+                  }
+                  onKeyPress={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddSkill();
+                    }
+                  }}
+                  className="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition-all duration-200"
+                  placeholder="Add a skill"
+                />
+                <select
+                  value={skillInput.level}
+                  onChange={(e) =>
+                    setSkillInput({ ...skillInput, level: e.target.value })
+                  }
+                  className="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent"
+                >
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddSkill}
+                  className="px-6 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-all duration-200 font-semibold"
+                >
+                  Add
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {formData.primarySkills.map((skill, index) => (
+                  <span
+                    key={index}
+                    className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 rounded-lg text-sm flex items-center gap-2 hover:bg-red-100 transition-colors"
+                  >
+                    <span className="font-medium">{skill.skill}</span>
+                    <span className="text-red-500">·</span>
+                    <span className="text-red-600">{skill.level}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSkill(index)}
+                      className="ml-1 text-red-600 hover:text-red-800 font-bold"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Preferred Locations
+              </label>
+              <input
+                type="text"
+                onKeyPress={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddTag("preferredLocations", e.target.value);
+                    e.target.value = "";
+                  }
+                }}
+                className="block w-full px-4 py-3.5 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-transparent transition-all duration-200 bg-white hover:border-gray-400"
+                placeholder="Type a location and press Enter"
+              />
+              <div className="flex flex-wrap gap-2 mt-3">
+                {formData.preferredLocations.map((location, index) => (
+                  <span
+                    key={index}
+                    className="bg-green-50 border border-green-200 text-green-700 px-4 py-2 rounded-lg text-sm flex items-center gap-2 hover:bg-green-100 transition-colors"
+                  >
+                    {location}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleRemoveTag("preferredLocations", index)
+                      }
+                      className="text-green-600 hover:text-green-800 font-bold"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex bg-gradient-to-br from-gray-50 to-white">
+      {/* Left Side - Progress & Info */}
+      <div className="hidden lg:flex lg:w-2/5 bg-gradient-to-br from-red-600 via-red-700 to-rose-800 relative overflow-hidden">
+        {/* Decorative elements */}
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-0 -left-4 w-72 h-72 bg-white rounded-full mix-blend-overlay filter blur-xl animate-blob"></div>
+          <div className="absolute top-0 -right-4 w-72 h-72 bg-white rounded-full mix-blend-overlay filter blur-xl animate-blob animation-delay-2000"></div>
+          <div className="absolute -bottom-8 left-20 w-72 h-72 bg-white rounded-full mix-blend-overlay filter blur-xl animate-blob animation-delay-4000"></div>
+        </div>
+
+        <div className="relative z-10 flex flex-col justify-center px-12 text-white w-full">
+          <div className="mb-12">
+            <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-6">
+              <svg
+                className="w-10 h-10 text-white"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                />
+              </svg>
+            </div>
+            <h1 className="text-4xl font-bold mb-4">Join Vectora</h1>
+            <p className="text-xl text-red-100 leading-relaxed">
+              Create your account in just a few simple steps
+            </p>
+          </div>
+
+          {/* Progress Steps */}
+          <div className="space-y-6">
+            {steps.map((step) => (
+              <div key={step.number} className="flex items-start gap-4">
+                <div
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-300 ${
+                    currentStep > step.number
+                      ? "bg-white text-red-600"
+                      : currentStep === step.number
+                      ? "bg-white/30 backdrop-blur-sm border-2 border-white text-white"
+                      : "bg-white/10 backdrop-blur-sm text-white/60"
+                  }`}
+                >
+                  {currentStep > step.number ? (
+                    <svg
+                      className="w-6 h-6"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  ) : (
+                    <span className="font-bold text-lg">{step.number}</span>
+                  )}
+                </div>
+                <div
+                  className={`transition-all duration-300 ${
+                    currentStep >= step.number ? "opacity-100" : "opacity-60"
+                  }`}
+                >
+                  <h3 className="font-semibold text-lg">{step.title}</h3>
+                  <p className="text-sm text-red-100">{step.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Progress Bar */}
+          <div className="mt-12">
+            <div className="flex justify-between text-sm mb-2">
+              <span className="text-red-100">Progress</span>
+              <span className="font-semibold">
+                {Math.round((currentStep / steps.length) * 100)}%
+              </span>
+            </div>
+            <div className="w-full bg-white/20 rounded-full h-2 backdrop-blur-sm">
+              <div
+                className="bg-white h-2 rounded-full transition-all duration-500 ease-out"
+                style={{ width: `${(currentStep / steps.length) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Side - Form */}
+      <div className="flex-1 flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-lg">
+          {/* Mobile Logo & Progress */}
+          <div className="lg:hidden mb-8">
+            <div className="w-16 h-16 bg-gradient-to-br from-red-600 to-rose-700 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <svg
+                className="w-10 h-10 text-white"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                />
+              </svg>
+            </div>
+            <div className="mb-4">
+              <div className="flex justify-between text-sm mb-2 text-gray-600">
+                <span>
+                  Step {currentStep} of {steps.length}
+                </span>
+                <span className="font-semibold text-red-600">
+                  {Math.round((currentStep / steps.length) * 100)}%
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-2">
+                <div
+                  className="bg-gradient-to-r from-red-600 to-rose-600 h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${(currentStep / steps.length) * 100}%` }}
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-8">
+            <h2 className="text-3xl font-bold text-gray-900 mb-2">
+              {steps[currentStep - 1].title} Information
+            </h2>
+            <p className="text-gray-600">
+              {steps[currentStep - 1].description}
+            </p>
+          </div>
+
+          <form onSubmit={(e) => e.preventDefault()}>
+            {error && (
+              <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
+                <div className="flex items-center">
+                  <svg
+                    className="w-5 h-5 text-red-500 mr-3"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  <p className="text-sm text-red-700 font-medium">{error}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Step Content */}
+            <div className="mb-8">{renderStepContent()}</div>
+
+            {/* Navigation Buttons */}
+            <div className="flex gap-4">
+              {currentStep > 1 && (
+                <button
+                  type="button"
+                  onClick={handlePrevious}
+                  className="flex-1 py-4 px-6 border-2 border-gray-300 rounded-xl text-base font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 transition-all duration-200"
+                >
+                  <span className="flex items-center justify-center gap-2">
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 19l-7-7 7-7"
+                      />
+                    </svg>
+                    Previous
+                  </span>
+                </button>
+              )}
+
+              {currentStep < steps.length ? (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className={`flex-1 py-4 px-6 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-600 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 ${
+                    currentStep === 1 ? "w-full" : ""
+                  }`}
+                >
+                  <span className="flex items-center justify-center gap-2">
+                    Next
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 5l7 7-7 7"
+                      />
+                    </svg>
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={loading}
+                  className="flex-1 py-4 px-6 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-600 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                >
+                  {loading ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <svg
+                        className="animate-spin h-5 w-5 text-white"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                      Creating Account...
+                    </span>
+                  ) : (
+                    <span className="flex items-center justify-center gap-2">
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                      Complete Registration
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* Sign in link */}
+            <div className="mt-8 text-center">
+              <p className="text-sm text-gray-600">
+                Already have an account?{" "}
+                <Link
+                  to="/login"
+                  className="font-semibold text-red-600 hover:text-red-700 transition"
+                >
+                  Sign in instead
+                </Link>
+              </p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Signup;
